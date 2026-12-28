@@ -5,8 +5,9 @@ import './style.css';
 import type { Screen } from './screens/game';
 import { game } from './screens/game';
 import { home } from './screens/home';
+import { puzzles } from './screens/puzzles';
 
-const routes: Record<string, Screen> = { '': home, game };
+const routes: Record<string, Screen> = { '': home, game, puzzles };
 const app = document.getElementById('app')!;
 let dispose: void | (() => void);
 

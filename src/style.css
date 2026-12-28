@@ -12,3 +12,7 @@ button,.btn,select { background:var(--card); color:var(--fg); border:1px solid #
 button#play,.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
 label { display:block; margin:10px 0; } input[type=range] { width:100%; }
 .status { min-height:1.5em; text-align:center; }
+#app { padding-bottom: 80px; }
+nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid #444;
+  padding-bottom:env(safe-area-inset-bottom); }
+nav a { flex:1; text-align:center; padding:14px 0; color:var(--fg); text-decoration:none; }
