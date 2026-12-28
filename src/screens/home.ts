@@ -6,6 +6,7 @@ export const home: Screen = (el) => {
   const s = store.get();
   el.innerHTML = `<h1>ChessHelper</h1>
     <p class="big">${s.rating ?? '—'} <small>Elo</small></p>
+    ${s.rating === null ? '<p>No rating yet. Play one game against an adaptive bot to find your level.</p><div class="row"><a class="btn primary" href="#/game?mode=placement&color=random">Start placement game</a></div>' : ''}
     <h3>Play a bot</h3>
     <label>Bot strength: <b id="e">1200</b>
       <input id="elo" type="range" min="${MIN_ELO}" max="${MAX_ELO}" step="50" value="1200"></label>

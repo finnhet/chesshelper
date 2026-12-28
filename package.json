@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types src/elo.test.ts"
+    "test": "node src/elo.test.ts"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.1",
