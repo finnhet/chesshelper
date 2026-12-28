@@ -8,7 +8,7 @@ import { askPromotion } from '../ui';
 
 type Puzzle = [id: string, fen: string, moves: string, rating: number, themes: string];
 const THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'hangingPiece', 'discoveredAttack',
-  'backRankMate', 'sacrifice', 'deflection', 'endgame', 'opening', 'middlegame'];
+  'backRankMate', 'promotion', 'sacrifice', 'deflection', 'endgame', 'opening', 'middlegame'];
 
 const cache = new Map<number, Promise<Puzzle[]>>();
 const bucket = (b: number) => {

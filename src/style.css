@@ -62,5 +62,5 @@ nav a.on { color:var(--acc); } nav svg { width:24px; height:24px; }
 .modal .card { margin:0; text-align:center; }
 .promo { display:flex; gap:8px; margin-top:8px; }
 .promo button { padding:0; width:68px; height:68px; background:var(--card2); }
-.promo piece { display:block; width:100%; height:100%; background-size:cover; }
+.promo piece { position:static; display:block; width:100%; height:100%; background-size:cover; }
 .coach { text-align:left; } .coach b { display:block; margin-bottom:2px; } .coach.bad { border-color:#7a2d2d; } .coach.warn { border-color:#6b5316; }
