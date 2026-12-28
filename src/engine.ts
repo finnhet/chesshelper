@@ -1,13 +1,19 @@
 // Stockfish (WASM, single thread) in a Web Worker. Everything stays on-device.
-const worker = new Worker('stockfish/stockfish-19-lite-single.js');
+// The WASM is fetched by us and handed to the worker as a blob with the right MIME type,
+// because Android's asset server may not label .wasm as application/wasm (streaming compile needs it).
+let worker: Worker;
 let listener: ((line: string) => void) | null = null;
-worker.onmessage = (e) => listener?.(String(e.data));
+const init = fetch('stockfish/stockfish-19-lite-single.wasm').then((r) => r.arrayBuffer()).then((buf) => {
+  const wasm = URL.createObjectURL(new Blob([buf], { type: 'application/wasm' }));
+  worker = new Worker('stockfish/stockfish-19-lite-single.js#' + encodeURIComponent(wasm));
+  worker.onmessage = (e) => listener?.(String(e.data));
+});
 const send = (c: string) => worker.postMessage(c);
 
 // One UCI conversation at a time.
 let chain: Promise<unknown> = Promise.resolve();
 function ask<T>(cmds: string[], parse: (line: string) => T | undefined): Promise<T> {
-  const p = chain.then(() => new Promise<T>((res) => {
+  const p = chain.then(() => init).then(() => new Promise<T>((res) => {
     listener = (l) => {
       const r = parse(l);
       if (r !== undefined) { listener = null; res(r); }
