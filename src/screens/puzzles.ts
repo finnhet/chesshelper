@@ -4,6 +4,7 @@ import type { Key } from 'chessground/types';
 import * as store from '../store';
 import { clamp, update } from '../elo';
 import type { Screen } from './game';
+import { askPromotion } from '../ui';
 
 type Puzzle = [id: string, fen: string, moves: string, rating: number, themes: string];
 const THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'hangingPiece', 'discoveredAttack',
@@ -116,9 +117,10 @@ export const puzzles: Screen = (el) => {
   cg.set({
     movable: {
       events: {
-        after: (from, to) => {
+        after: async (from, to) => {
           const want = moves[i];
-          const promo = want.length === 5 && want.slice(0, 4) === from + to ? want[4] : 'q';
+          const cand = chess.moves({ verbose: true }).find((m) => m.from === from && m.to === to);
+          const promo = cand?.promotion ? await askPromotion(chess.turn()) : undefined;
           const mv = chess.move({ from, to, promotion: promo });
           if (!(mv.lan === want || chess.isCheckmate())) {
             chess.undo();

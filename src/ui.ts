@@ -15,3 +15,22 @@ export function spark(points: number[], h = 56) {
 }
 
 export const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+
+/** Modal asking which piece a pawn becomes. Resolves to 'q' | 'r' | 'b' | 'n'. */
+export function askPromotion(color: 'w' | 'b'): Promise<string> {
+  return new Promise((res) => {
+    const m = document.createElement('div');
+    m.className = 'modal';
+    const side = color === 'w' ? 'white' : 'black';
+    m.innerHTML = `<div class="card"><h3>Promote to</h3><div class="cg-wrap promo">
+      ${[['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']]
+        .map(([k, n]) => `<button data-p="${k}" aria-label="${n}"><piece class="${n} ${side}"></piece></button>`).join('')}</div></div>`;
+    m.onclick = (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      m.remove();
+      res(b.dataset.p!);
+    };
+    document.body.append(m);
+  });
+}

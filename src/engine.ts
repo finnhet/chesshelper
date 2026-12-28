@@ -40,8 +40,8 @@ export async function bestMove(fen: string, elo: number, movetime = 400): Promis
   ], (l) => (l.startsWith('bestmove') ? l.split(' ')[1] : undefined));
 }
 
-/** Full-strength eval in centipawns from the side to move's view. Mate = ±10000. */
-export async function evaluate(fen: string, depth = 10): Promise<number> {
+/** Full-strength analysis: eval in centipawns for the side to move (mate = ±10000) and the best move. */
+export async function analyse(fen: string, depth = 10): Promise<{ cp: number; best: string }> {
   await ready;
   let cp = 0;
   return ask([
@@ -51,6 +51,7 @@ export async function evaluate(fen: string, depth = 10): Promise<number> {
   ], (l) => {
     const m = / score (cp|mate) (-?\d+)/.exec(l);
     if (m) cp = m[1] === 'cp' ? +m[2] : Math.sign(+m[2]) * 10000;
-    return l.startsWith('bestmove') ? cp : undefined;
+    return l.startsWith('bestmove') ? { cp, best: l.split(' ')[1] } : undefined;
   });
 }
+export const evaluate = async (fen: string, depth = 10) => (await analyse(fen, depth)).cp;

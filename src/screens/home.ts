@@ -5,6 +5,13 @@ import { MIN_ELO, MAX_ELO } from '../bots';
 import { spark, tier } from '../ui';
 import { link, recommended } from './learn';
 
+const setup = (id: string, title: string, blurb: string) => `<details class="card" id="${id}"><summary>${title}</summary>
+    ${blurb ? `<p>${blurb}</p>` : ''}
+    <label>Bot strength <b class="e"></b>
+      <input class="elo" type="range" min="${MIN_ELO}" max="${MAX_ELO}" step="50"></label>
+    <label>Colour <select class="col"><option value="random">Random</option><option value="w">White</option><option value="b">Black</option></select></label>
+    <button class="primary play">Play</button></details>`;
+
 export const home: Screen = (el) => {
   const s = store.get(), r = s.rating;
   const pts = s.history.filter((h) => h.kind !== 'puzzle').map((h) => h.rating);
@@ -25,16 +32,16 @@ export const home: Screen = (el) => {
       <a class="btn" href="${go(lvl(150))}"><small>Harder</small><b>${lvl(150)}</b></a>
     </div>
     <a class="item card" href="#/puzzles"><span>Puzzles around ${s.puzzleRating}<small>${s.streak ? `🔥 ${s.streak} in a row` : 'Train tactics'}</small></span><i>›</i></a>`}
-  <details class="card"><summary>Custom game</summary>
-    <label>Bot strength <b id="e">${lvl(0)}</b>
-      <input id="elo" type="range" min="${MIN_ELO}" max="${MAX_ELO}" step="50" value="${lvl(0)}"></label>
-    <label>Colour <select id="col"><option value="random">Random</option><option value="w">White</option><option value="b">Black</option></select></label>
-    <button class="primary" id="play">Play</button></details>
+  ${setup('coach', '🎓 Coach mode', 'Pick a bot. After each move the coach tells you if there was a better one, shows it on the board, and lets you take the move back.')}
+  ${setup('custom', 'Custom game', '')}
   ${tip ? `<h3 class="sect">Tip for you</h3><div class="card list">${link(tip)}</div>` : ''}
   ${r !== null ? '<a class="muted center" href="#/game?mode=placement&color=random">Re-check my rating</a>' : ''}`;
-  const elo = el.querySelector('#elo') as HTMLInputElement;
-  elo.oninput = () => ((el.querySelector('#e') as HTMLElement).textContent = elo.value);
-  (el.querySelector('#play') as HTMLElement).onclick = () => {
-    location.hash = `#/game?elo=${elo.value}&color=${(el.querySelector('#col') as HTMLSelectElement).value}`;
-  };
+  for (const id of ['coach', 'custom']) {
+    const box = el.querySelector(`#${id}`) as HTMLElement, $ = (c: string) => box.querySelector(c) as HTMLInputElement;
+    $('.elo').value = String(lvl(0)); $('.e').textContent = $('.elo').value;
+    $('.elo').oninput = () => ($('.e').textContent = $('.elo').value);
+    $('.play').onclick = () => {
+      location.hash = `#/game?elo=${$('.elo').value}&color=${$('.col').value}${id === 'coach' ? '&coach=1' : ''}`;
+    };
+  }
 };
