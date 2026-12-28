@@ -1,0 +1,23 @@
+{
+  "name": "chesshelper",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types src/elo.test.ts"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
