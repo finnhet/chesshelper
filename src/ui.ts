@@ -34,3 +34,6 @@ export function askPromotion(color: 'w' | 'b'): Promise<string> {
     document.body.append(m);
   });
 }
+
+/** While true, the Android back gesture/button is ignored (set by an unfinished game). */
+export const nav = { locked: false };

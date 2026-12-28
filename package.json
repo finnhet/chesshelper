@@ -9,6 +9,7 @@
     "test": "node src/elo.test.ts"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",

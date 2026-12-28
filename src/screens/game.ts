@@ -6,7 +6,7 @@ import { pickMove } from '../bots';
 import { analyse, evaluate } from '../engine';
 import * as store from '../store';
 import { cpl, nextBotElo, placementElo, update } from '../elo';
-import { accuracy, askPromotion, esc, tier } from '../ui';
+import { accuracy, askPromotion, esc, nav, tier } from '../ui';
 
 export type Screen = (el: HTMLElement, q: URLSearchParams) => void | (() => void);
 
@@ -17,6 +17,7 @@ export const game: Screen = (el, q) => {
   const c = q.get('color') ?? 'random';
   const me: 'w' | 'b' = c === 'w' || c === 'b' ? c : Math.random() < 0.5 ? 'w' : 'b';
   const chess = new Chess();
+  nav.locked = true;
   let alive = true, ended = false;
   let prevEval = 20, prevBest = ''; // analysis for the user's side, before their next move
   let busy = false, lm: [Key, Key] | undefined;
@@ -62,6 +63,7 @@ export const game: Screen = (el, q) => {
   function finish(score: number, text: string) {
     if (ended) return;
     ended = true;
+    nav.locked = false;
     sync();
     say(text, score === 1 ? 'ok' : score === 0 ? 'bad' : 'info');
     const s = store.get();
@@ -186,5 +188,5 @@ export const game: Screen = (el, q) => {
     if (busy || ended || chess.turn() !== me || !prevBest) return;
     cg.setAutoShapes([{ orig: prevBest.slice(0, 2) as Key, dest: prevBest.slice(2, 4) as Key, brush: 'green' }]);
   };
-  return () => { alive = false; cg.destroy(); };
+  return () => { alive = false; nav.locked = false; cg.destroy(); };
 };
