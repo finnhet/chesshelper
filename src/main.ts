@@ -17,6 +17,9 @@ function route() {
   dispose?.();
   const [path, query] = location.hash.slice(2).split('?');
   app.innerHTML = '';
+  document.body.classList.toggle('ingame', path === 'game');
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#/${path}`));
+  window.scrollTo(0, 0);
   dispose = (routes[path] ?? home)(app, new URLSearchParams(query));
 }
 addEventListener('hashchange', route);

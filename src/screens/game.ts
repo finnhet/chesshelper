@@ -6,6 +6,7 @@ import { pickMove } from '../bots';
 import { evaluate } from '../engine';
 import * as store from '../store';
 import { cpl, nextBotElo, placementElo, update } from '../elo';
+import { accuracy, esc, tier } from '../ui';
 
 export type Screen = (el: HTMLElement, q: URLSearchParams) => void | (() => void);
 
@@ -18,15 +19,21 @@ export const game: Screen = (el, q) => {
   let alive = true, ended = false;
   let prevEval = 20; // eval for the user, before their next move
   const losses: number[] = [];
+  const mistakes: { n: number; san: string; loss: number }[] = [];
   const acpl = () => losses.reduce((a, b) => a + b, 0) / (losses.length || 1);
 
-  el.innerHTML = `<h2>${placement ? 'Placement game' : 'vs Bot'} <small id="lvl"></small></h2>
-    <div class="board"></div><p class="status"></p><p class="summary"></p>
-    <div class="row"><button id="resign">Resign</button><a class="btn" href="#/">Home</a></div>`;
+  el.innerHTML = `
+    <div class="gamebar"><span>🤖 <b>${placement ? 'Placement bot' : 'Bot'}</b></span><span class="chip" id="lvl"></span></div>
+    <div class="board"></div>
+    <div class="gamebar"><span>🙂 <b>You</b></span><span class="chip">${me === 'w' ? 'White' : 'Black'}</span></div>
+    <div class="moves" id="moves"></div>
+    <div class="banner info" id="msg"></div>
+    <div class="row" id="actions"><button id="resign">Resign</button></div>
+    <div class="card" id="summary" hidden></div>`;
   const $ = (s: string) => el.querySelector(s) as HTMLElement;
-  const status = $('.status');
-  const showLvl = () => ($('#lvl').textContent = placement ? '' : `· ${elo}`);
+  const showLvl = () => ($('#lvl').textContent = placement ? `adapting · ${elo}` : `${elo} Elo`);
   showLvl();
+  const say = (t: string, kind = 'info') => { $('#msg').textContent = t; $('#msg').className = `banner ${kind}`; };
   const cg: Api = Chessground($('.board'), { orientation: me === 'w' ? 'white' : 'black' });
 
   const dests = () => {
@@ -41,32 +48,47 @@ export const game: Screen = (el, q) => {
       check: chess.isCheck(), lastMove: last,
       movable: { free: false, color: mine ? (me === 'w' ? 'white' : 'black') : undefined, dests: mine ? dests() : new Map() },
     });
-    if (!ended) status.textContent = chess.isGameOver() ? '' : mine ? 'Your move' : 'Bot thinking…';
+    const h = chess.history();
+    $('#moves').innerHTML = h.map((m, i) => (i % 2 ? '' : `<em>${i / 2 + 1}.</em>`) + `<span>${m}</span>`).join('');
+    $('#moves').scrollLeft = 1e5;
+    if (!ended && !chess.isGameOver()) say(mine ? 'Your move' : 'Bot is thinking…');
   };
 
-  /** Score from the user's view: 1 win, .5 draw, 0 loss. Records rating and shows summary. */
+  /** score from the user's view: 1 win, .5 draw, 0 loss. */
   function finish(score: number, text: string) {
     if (ended) return;
     ended = true;
     sync();
-    status.textContent = text;
-    ($('#resign') as HTMLButtonElement).disabled = true;
+    say(text, score === 1 ? 'ok' : score === 0 ? 'bad' : 'info');
     const s = store.get();
-    let note = losses.length ? `Accuracy: ${Math.round(acpl())} avg centipawn loss. ` : '';
+    let rows = '';
+    if (losses.length) rows += `<div class="stat"><b>${accuracy(acpl())}%</b><span>accuracy</span></div>`;
     if (placement && losses.length >= 3) {
       const r = placementElo(acpl(), elo, score);
-      store.update((s) => { s.rating = r; s.history.push({ t: Date.now(), kind: 'placement', rating: r }); });
-      note += `Your starting rating: ${r}`;
+      store.update((s) => {
+        s.rating = r; s.puzzleRating = r; s.recent = [];
+        s.history.push({ t: Date.now(), kind: 'placement', rating: r });
+      });
+      rows = `<div class="stat big"><b>${r}</b><span>${tier(r)} · your Elo</span></div>` + rows;
     } else if (placement) {
-      note += 'Too short to rate — try the placement game again.';
+      rows += '<p>Too short to rate. Play the placement game again.</p>';
     } else if (s.rating !== null && losses.length) {
       const old = s.rating, r = update(old, elo, score, 24);
       store.update((s) => { s.rating = r; s.history.push({ t: Date.now(), kind: 'game', rating: r }); });
-      note += `Rating ${old} → ${r}`;
+      rows = `<div class="stat big"><b>${r}</b><span>Elo ${r >= old ? '+' : '−'}${Math.abs(r - old)}</span></div>` + rows;
     } else if (s.rating === null) {
-      note += 'Play the placement game to get a rating.';
+      rows += '<p>Play the placement game to get a rating.</p>';
     }
-    $('.summary').textContent = note;
+    const worst = mistakes.filter((m) => m.loss >= 150).sort((a, b) => b.loss - a.loss).slice(0, 3);
+    if (worst.length) {
+      rows += `<h3>Biggest mistakes</h3><ul>${worst.map((m) =>
+        `<li>Move ${m.n}: <b>${esc(m.san)}</b> <small>(cost about ${(m.loss / 100).toFixed(1)} pawns)</small></li>`).join('')}</ul>`;
+    }
+    $('#summary').innerHTML = `<div class="stats">${rows}</div>`;
+    $('#summary').hidden = false;
+    const again = placement ? `#/game?mode=placement&color=random&n=${Date.now()}` : `#/game?elo=${q.get('elo') ?? elo}&color=${c}&n=${Date.now()}`;
+    $('#actions').innerHTML = `<a class="btn primary" href="${again}">${placement ? 'Retry' : 'Play again'}</a>
+      <a class="btn" href="#/puzzles">Puzzles</a><a class="btn" href="#/">Home</a>`;
   }
   const over = () => {
     if (chess.isCheckmate()) finish(chess.turn() === me ? 0 : 1, chess.turn() === me ? 'Checkmate — you lost' : 'Checkmate — you won!');
@@ -85,12 +107,14 @@ export const game: Screen = (el, q) => {
     prevEval = await evaluate(chess.fen());
   }
 
-  async function userMoved() {
+  async function userMoved(san: string) {
     const gameOver = chess.isGameOver();
-    // Opponent-view eval after the user's move; a finished game costs nothing.
+    // eval for the opponent after the user's move; a finished game costs nothing
     const after = gameOver ? -prevEval : await evaluate(chess.fen());
     if (!alive || ended) return;
-    losses.push(cpl(prevEval, after));
+    const loss = cpl(prevEval, after);
+    losses.push(loss);
+    mistakes.push({ n: Math.ceil(chess.history().length / 2), san, loss });
     if (placement && losses.length % 4 === 0) { elo = nextBotElo(acpl()); showLvl(); }
     botTurn();
   }
@@ -100,14 +124,14 @@ export const game: Screen = (el, q) => {
       events: {
         after: (from, to) => {
           // ponytail: always promotes to queen
-          chess.move({ from, to, promotion: 'q' });
+          const mv = chess.move({ from, to, promotion: 'q' });
           sync([from, to]);
-          userMoved();
+          userMoved(mv.san);
         },
       },
     },
   });
-  $('#resign').onclick = () => finish(0, 'You resigned');
+  $('#resign').onclick = () => { if (confirm('Resign this game?')) finish(0, 'You resigned'); };
   sync();
   (async () => {
     if (me === 'w') prevEval = await evaluate(chess.fen());
