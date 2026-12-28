@@ -4,7 +4,7 @@ Offline Android chess trainer: adaptive Elo placement game, bots from 400–3000
 Everything runs on-device (Stockfish WASM); the app has no INTERNET permission.
 
 ## Build
-Needs Node 22+, JDK 21 (or 17) and the Android SDK (`ANDROID_HOME`).
+Needs Node 24+, JDK 21 (or 17) and the Android SDK (`ANDROID_HOME`).
 ```
 npm ci
 npm run build && npx cap sync android
